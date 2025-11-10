@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jam Quiz 🎄</title>
+<style>
+  body { font-family: 'Poppins', sans-serif; background: #ffe4e1; display:flex; justify-content:center; align-items:center; height:100vh; margin:0; }
+  .container { background:white; padding:30px; border-radius:20px; box-shadow:0 4px 20px rgba(0,0,0,0.2); width:400px; text-align:center; }
+  h2 { color:#444; margin-bottom:20px; }
+  button { margin:5px; padding:10px 20px; border:none; border-radius:10px; cursor:pointer; font-size:16px; }
+  button:hover { opacity:0.8; }
+  input { padding:10px; width:80%; border:2px solid #ccc; border-radius:10px; text-align:center; font-size:16px; }
+  #feedback { margin-top:15px; color:red; display:none; }
+  img, video { max-width:100%; margin-top:15px; border-radius:15px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2 id="question">Frage erscheint hier</h2>
+  <div id="answers"></div>
+  <input type="text" id="textAnswer" style="display:none;" placeholder="Deine Antwort hier">
+  <button id="submitBtn" style="display:none;" onclick="checkTextAnswer()">Bestätigen</button>
+  <div id="feedback"></div>
+  <img id="failImg" src="assets/fail.jpg" style="display:none;">
+  <video id="bomboVideo" src="assets/bombo.mp4" controls style="display:none;"></video>
+  <audio id="failSound" src="assets/fail.mp3"></audio>
+</div>
+
+<script>
+const questions = [
+  {q:"Wer ist Jamels Mama?", type:"mc", options:["Kerstin","Anna","Maria","Lisa"], correct:["Kerstin"]},
+  {q:"Welches Essen verträgt Jamel mega?", type:"mc", options:["Banane","Avocado","Pizza","Burger"], correct:["Banane","Avocado"]},
+  {q:"Jamels Lieblingssüßspeise?", type:"mc", options:["Honig","Schokolade","Gummibärchen","Karamell"], correct:["Honig"]},
+  {q:"Jamel sucht in jedem Markt nach…", type:"mc", options:["Grape Soda","Cola","Wasser","Saft"], correct:["Grape Soda"]},
+  {q:"Jamels Lieblings ungesunde Süßspeise?", type:"mc", options:["Donuts","Eis","Schokoriegel","Kekse"], correct:["Donuts"]},
+  {q:"Was tut Jam am meisten?", type:"mc", options:["Essen","Schlafen","Zocken","Sport"], correct:["Essen"]},
+  {q:"Jamels Lieblingswort?", type:"text", correct:"nigga"},
+  {q:"Bombo… Clatt!", type:"video", correct:"bombo"},
+  {q:"Enny ist süchtig nach…", type:"multi", options:["Jamels Handy","Essen","TikTok Reels","Jamel","Netflix"], correct:["Jamels Handy","Essen","TikTok Reels","Jamel"]},
+  {q:"Enny ist die … Freundin", type:"mc", options:["Beste","Schönste","Süßeste","Dümste"], correct:["Beste","Schönste","Süßeste","Dümste"]}
+];
+
+let current = 0;
+
+function showQuestion(){
+  document.getElementById("feedback").style.display="none";
+  document.getElementById("failImg").style.display="none";
+  document.getElementById("bomboVideo").style.display="none";
+  const q = questions[current];
+  document.getElementById("question").innerText = q.q;
+  const answersDiv = document.getElementById("answers");
+  answersDiv.innerHTML = "";
+  document.getElementById("textAnswer").style.display="none";
+  document.getElementById("submitBtn").style.display="none";
+
+  if(q.type==="mc"){
+    q.options.forEach(opt=>{
+      const btn = document.createElement("button");
+      btn.innerText=opt;
+      btn.onclick=()=>checkMC(opt);
+      answersDiv.appendChild(btn);
+    });
+  } else if(q.type==="text"){
+    document.getElementById("textAnswer").style.display="block";
+    document.getElementById("submitBtn").style.display="block";
+  } else if(q.type==="video"){
+    const btn = document.createElement("button");
+    btn.innerText="Spiel Video ab!";
+    btn.onclick=playVideo;
+    answersDiv.appendChild(btn);
+  } else if(q.type==="multi"){
+    q.options.forEach(opt=>{
+      const btn = document.createElement("button");
+      btn.innerText=opt;
+      btn.onclick=()=>checkMulti(opt, btn);
+      answersDiv.appendChild(btn);
+    });
+  }
+}
+
+function checkMC(opt){
+  const q = questions[current];
+  if(q.correct.includes(opt)){
+    nextQuestion();
+  } else {
+    showFail();
+  }
+}
+
+function checkTextAnswer(){
+  const q = questions[current];
+  const val = document.getElementById("textAnswer").value.toLowerCase().trim();
+  if(val === q.correct){
+    showFail(true); // hier Bild+Sound auch bei richtig
+    setTimeout(nextQuestion,2000);
+  } else {
+    showFail();
+  }
+}
+
+function playVideo(){
+  const vid = document.getElementById("bomboVideo");
+  vid.style.display="block";
+  vid.play();
+  setTimeout(nextQuestion,vid.duration*1000 || 3000);
+}
+
+let multiCorrect = [];
+function checkMulti(opt, btn){
+  const q = questions[current];
+  if(q.correct.includes(opt)){
+    btn.style.background="green";
+    if(!multiCorrect.includes(opt)) multiCorrect.push(opt);
+    if(multiCorrect.length === q.correct.length){
+      multiCorrect = [];
+      nextQuestion();
+    }
+  } else {
+    showFail();
+  }
+}
+
+function showFail(richtig=false){
+  const img = document.getElementById("failImg");
+  const sound = document.getElementById("failSound");
+  img.style.display="block";
+  sound.currentTime=0;
+  sound.play();
+}
+
+function nextQuestion(){
+  current++;
+  if(current < questions.length){
+    showQuestion();
+  } else {
+    document.querySelector(".container").innerHTML = "<h2>🎉 Du hast das Quiz abgeschlossen! 🎉</h2>";
+  }
+}
